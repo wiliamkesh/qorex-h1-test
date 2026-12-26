@@ -30,6 +30,8 @@ document.getElementById('connect').onclick=async()=>{
     addr=key.bech32Address||key.address||'';
     log('Alamat: '+addr);
     log('Capabilities: '+JSON.stringify(window.qorex.native.capabilities||[]));
+    log('Key fields: '+Object.keys(key).join(','));
+    log('isNanoLedger='+key.isNanoLedger+' algo='+key.algo);
     document.getElementById('test').disabled=false;
   }catch(e){log('ERROR: '+(e.message||e))}
 };
@@ -47,14 +49,15 @@ document.getElementById('test').onclick=async()=>{
     msgs.push(msgSend(addr,other,777000));
     const body=[...msgs.flatMap(m=>bytes(1,m)),...str(2,'H1-TEST-51')];
     const key=await window.qorex.native.getKey(CHAIN);
-    const pub=key.pubKey?[...new Uint8Array(key.pubKey)]:[];
+    let pub=[]; const pk=key.pubKey; if(pk instanceof Uint8Array)pub=[...pk]; else if(Array.isArray(pk))pub=pk; else if(typeof pk==='string')pub=[...Uint8Array.from(atob(pk),c=>c.charCodeAt(0))]; else if(pk&&typeof pk==='object')pub=Object.values(pk);
+    log('pubKey bytes: '+pub.length);
     const pubAny=anyMsg('/cosmos.crypto.secp256k1.PubKey',bytes(1,pub));
     const modeInfo=[...bytes(1,u64(1,1))]; // single{mode=DIRECT}
     const signerInfo=[...bytes(1,pubAny),...bytes(2,modeInfo),...u64(3,seq)];
     const fee=[...bytes(1,coin('uqor',100000)),...u64(2,5000000)];
     const authInfo=[...bytes(1,signerInfo),...bytes(2,fee)];
     const signDoc={bodyBytes:new Uint8Array(body),authInfoBytes:new Uint8Array(authInfo),
-      chainId:CHAIN,accountNumber:acctNum};
+      chainId:CHAIN,accountNumber:Number(acctNum)};
     log('Memanggil signDirect 51 pesan — PERHATIKAN POPUP: bisakah pesan ke-51 dibuka?');
     log('Pesan 51: MsgSend 777000 uqor ke '+other);
     const res=await window.qorex.native.signDirect(CHAIN,addr,signDoc,{});
