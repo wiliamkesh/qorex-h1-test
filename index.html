@@ -61,10 +61,15 @@ document.getElementById('test').onclick=async()=>{
     log('Memanggil signDirect 51 pesan — PERHATIKAN POPUP: bisakah pesan ke-51 dibuka?');
     log('Pesan 51: MsgSend 777000 uqor ke '+other);
     log('key.address='+key.address);
+    const b64=a=>btoa(String.fromCharCode(...a));
+    const docs=[
+      ['base64',{bodyBytes:b64(body),authInfoBytes:b64(authInfo),chainId:CHAIN,accountNumber:Number(acctNum)}],
+      ['array',{bodyBytes:body,authInfoBytes:authInfo,chainId:CHAIN,accountNumber:Number(acctNum)}],
+      ['uint8',signDoc]];
     let res=null,lastErr=null;
-    for(const signer of [key.address,addr]){
-      try{ log('Coba signer: '+signer);
-        res=await window.qorex.native.signDirect(CHAIN,signer,signDoc,{});
+    for(const [label,doc] of docs){
+      try{ log('Coba encoding: '+label);
+        res=await window.qorex.native.signDirect(CHAIN,addr,doc,{});
         break;
       }catch(e){ lastErr=e; log('  gagal: '+(e.message||e)); }
     }
