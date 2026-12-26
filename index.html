@@ -60,7 +60,15 @@ document.getElementById('test').onclick=async()=>{
       chainId:CHAIN,accountNumber:Number(acctNum)};
     log('Memanggil signDirect 51 pesan — PERHATIKAN POPUP: bisakah pesan ke-51 dibuka?');
     log('Pesan 51: MsgSend 777000 uqor ke '+other);
-    const res=await window.qorex.native.signDirect(CHAIN,addr,signDoc,{});
+    log('key.address='+key.address);
+    let res=null,lastErr=null;
+    for(const signer of [key.address,addr]){
+      try{ log('Coba signer: '+signer);
+        res=await window.qorex.native.signDirect(CHAIN,signer,signDoc,{});
+        break;
+      }catch(e){ lastErr=e; log('  gagal: '+(e.message||e)); }
+    }
+    if(!res) throw lastErr;
     log('HASIL: ditandatangani user. signed keys: '+Object.keys(res.signed||{}).join(','));
     log('TIDAK di-broadcast oleh halaman ini.');
   }catch(e){log('HASIL/ERROR: '+(e.message||JSON.stringify(e)))}
