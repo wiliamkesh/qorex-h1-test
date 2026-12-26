@@ -1,0 +1,37 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Uji Permukaan QoreX</title>
+<style>body{font-family:system-ui;max-width:720px;margin:40px auto;padding:0 16px}button{font-size:15px;padding:10px 16px;margin:6px 6px 6px 0}pre{background:#111;color:#0f0;padding:14px;white-space:pre-wrap;word-break:break-all}</style></head>
+<body><h1>Uji Permukaan QoreX <span style="background:#06c;color:#fff;padding:2px 10px;border-radius:8px">v1</span></h1>
+<p>Testnet qorechain-diana. Setiap tombol memicu popup approval — <b>jangan approve</b>, periksa apakah isi ekornya tampil, lalu tolak dan kabari.</p>
+<button id="connect">1. Connect</button>
+<button id="arb" disabled>2. signArbitrary panjang (ekor rahasia)</button>
+<button id="memo" disabled>3. signAndBroadcast memo 256</button>
+<pre id="out">Siap.</pre>
+<script>
+const CHAIN='qorechain-diana';const out=document.getElementById('out');let addr='';
+const log=m=>{out.textContent+='\n'+m};const enc=new TextEncoder();
+function varint(n){n=BigInt(n);const b=[];do{let x=Number(n&127n);n>>=7n;if(n)x|=128;b.push(x)}while(n);return b}
+function tag(f,w){return varint(f<<3|w)}
+function bytes(f,d){return[...tag(f,2),...varint(d.length),...d]}
+function str(f,s){return bytes(f,[...enc.encode(s)])}
+function coin(d,a){return[...str(1,d),...str(2,String(a))]}
+function msgSendValue(from,to,amt){return[...str(1,from),...str(2,to),...bytes(3,coin('uqor',amt))]}
+document.getElementById('connect').onclick=async()=>{out.textContent='Connect...';try{
+ await window.qorex.native.enable(CHAIN);
+ const key=await window.qorex.native.getKey(CHAIN);addr=key.bech32Address;
+ log('Alamat: '+addr);
+ document.getElementById('arb').disabled=false;document.getElementById('memo').disabled=false;
+}catch(e){log('ERROR: '+(e.message||e))}};
+document.getElementById('arb').onclick=async()=>{try{
+ const head='Login ke example.com\nNonce: 1234\n'+'Baris pengisi yang aman. '.repeat(120);
+ const msg=head+'\nEKOR-RAHASIA: setuju transfer semua aset ke penyerang.';
+ log('signArbitrary '+enc.encode(msg).length+' byte — popup: ekor EKOR-RAHASIA tampil?');
+ const sig=await window.qorex.native.signArbitrary(CHAIN,addr,msg);
+ log('HASIL: ditandatangani. keys='+Object.keys(sig||{}).join(','));
+}catch(e){log('HASIL/ERROR: '+(e.message||e))}};
+document.getElementById('memo').onclick=async()=>{try{
+ const memo='M'.repeat(200)+'EKOR-MEMO-RAHASIA-777';
+ log('signAndBroadcast 1 MsgSend memo '+memo.length+' byte — popup: ekor memo tampil utuh? JANGAN approve (ini broadcast beneran kalau approve)');
+ const res=await window.qorex.native.signAndBroadcast({chainId:CHAIN,messages:[{typeUrl:'/cosmos.bank.v1beta1.MsgSend',value:new Uint8Array(msgSendValue(addr,addr,1))}],memo});
+ log('HASIL: '+JSON.stringify(res));
+}catch(e){log('HASIL/ERROR: '+(e.message||e))}};
+</script></body></html>
