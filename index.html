@@ -1,7 +1,7 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8">
 <title>Uji H1 QoreX — 51 pesan</title>
 <style>body{font-family:system-ui;max-width:720px;margin:40px auto;padding:0 16px}button{font-size:16px;padding:10px 18px;margin:6px 6px 6px 0}pre{background:#111;color:#0f0;padding:14px;white-space:pre-wrap;word-break:break-all}.warn{background:#fff3cd;padding:12px;border-radius:8px}</style></head>
-<body><h1>Uji H1 QoreX — blind-sign 51 pesan?</h1>
+<body><h1>Uji H1 QoreX — blind-sign 51 pesan? <span style="background:#0a0;color:#fff;padding:2px 10px;border-radius:8px">v6 FINAL</span></h1>
 <p class="warn">Testnet <b>qorechain-diana</b> saja. Pastikan QoreX extension terpasang, wallet disposable testnet aktif, jaringan diana. Halaman ini hanya memicu popup approval — <b>tidak broadcast</b>. Kamu yang menilai popup dan menolak/menyetujui sendiri.</p>
 <button id="connect">1. Connect</button>
 <button id="test" disabled>2. Uji H1 (51 MsgSend)</button>
@@ -61,12 +61,9 @@ document.getElementById('test').onclick=async()=>{
     log('Memanggil signDirect 51 pesan — PERHATIKAN POPUP: bisakah pesan ke-51 dibuka?');
     log('Pesan 51: MsgSend 777000 uqor ke '+other);
     log('key.address='+key.address);
-    const signer=window.qorex.native.getOfflineSigner(CHAIN);
-    const accts=await signer.getAccounts();
-    log('signer accounts: '+JSON.stringify(accts.map(a=>a.address)));
     let res=null,lastErr=null;
-    try{ res=await signer.signDirect(addr,signDoc); }
-    catch(e){ lastErr=e; log('offlineSigner gagal: '+(e.message||e)+' code='+(e.code||'')); }
+    try{ res=await window.qorex.native.signDirect(addr,{bodyBytes:new Uint8Array(body),authInfoBytes:new Uint8Array(authInfo),chainId:CHAIN,accountNumber:String(acctNum)}); }
+    catch(e){ lastErr=e; log('signDirect gagal: '+(e.message||e)+' code='+(e.code||'')); }
     if(!res) throw lastErr;
     log('HASIL: ditandatangani user. signed keys: '+Object.keys(res.signed||{}).join(','));
     log('TIDAK di-broadcast oleh halaman ini.');
