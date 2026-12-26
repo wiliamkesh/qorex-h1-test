@@ -61,18 +61,12 @@ document.getElementById('test').onclick=async()=>{
     log('Memanggil signDirect 51 pesan — PERHATIKAN POPUP: bisakah pesan ke-51 dibuka?');
     log('Pesan 51: MsgSend 777000 uqor ke '+other);
     log('key.address='+key.address);
-    const b64=a=>btoa(String.fromCharCode(...a));
-    const docs=[
-      ['base64',{bodyBytes:b64(body),authInfoBytes:b64(authInfo),chainId:CHAIN,accountNumber:Number(acctNum)}],
-      ['array',{bodyBytes:body,authInfoBytes:authInfo,chainId:CHAIN,accountNumber:Number(acctNum)}],
-      ['uint8',signDoc]];
+    const signer=window.qorex.native.getOfflineSigner(CHAIN);
+    const accts=await signer.getAccounts();
+    log('signer accounts: '+JSON.stringify(accts.map(a=>a.address)));
     let res=null,lastErr=null;
-    for(const [label,doc] of docs){
-      try{ log('Coba encoding: '+label);
-        res=await window.qorex.native.signDirect(CHAIN,addr,doc,{});
-        break;
-      }catch(e){ lastErr=e; log('  gagal: '+(e.message||e)); }
-    }
+    try{ res=await signer.signDirect(addr,signDoc); }
+    catch(e){ lastErr=e; log('offlineSigner gagal: '+(e.message||e)+' code='+(e.code||'')); }
     if(!res) throw lastErr;
     log('HASIL: ditandatangani user. signed keys: '+Object.keys(res.signed||{}).join(','));
     log('TIDAK di-broadcast oleh halaman ini.');
